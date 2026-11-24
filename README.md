@@ -71,7 +71,7 @@ What do you expect to produce every week?
 ## Repository Structure
 
 - `code/`: Data collection and preparation programs
-- `notebooks/`: One notebook for final data preparation and one for analysis
+- `notebooks/`: Final data preparation, analysis, and an optional age comparison
 - `writing/`: Proposal, literature review, and research-design materials
 - `figures/`: Research plots and visualizations
 - `data/raw/`: Unchanged source data
@@ -83,12 +83,16 @@ Research data files are stored locally and excluded from Git; `data/README.md` i
 
 ## Project Workflow
 
-The project uses two data-preparation programs and two notebooks:
+The main workflow uses two data-preparation programs and two notebooks:
 
 1. `code/qwi_pipeline.py` downloads and validates the Census QWI data.
 2. `code/prepare_ai_exposure.py` constructs the three-digit industry AI-exposure measure.
 3. `notebooks/01_data_preparation.ipynb` constructs, checks, and saves the final analysis panel.
 4. `notebooks/02_research_analysis.ipynb` loads that panel and contains the descriptive analysis, figures, models, diagnostics, and sensitivity checks.
+
+An optional `notebooks/03_age_group_comparison.ipynb` compares the main ages
+22–24 results with ages 35–44 on matching state-industry quarters. It uses a
+separate QWI extract and leaves the primary analysis panel unchanged.
 
 Python files are used only for API requests and large-data preparation. The notebooks keep final data construction separate from the research analysis so that each decision and result can be reviewed clearly.
 
@@ -123,6 +127,10 @@ See [code/README.md](code/README.md) for program details. Then run
 `notebooks/01_data_preparation.ipynb` followed by
 `notebooks/02_research_analysis.ipynb`. Large source data, generated data,
 credentials, and local research context are not committed to Git.
+
+To run the optional age comparison, use
+`python code/qwi_pipeline.py --older-age-audit` and then run
+`notebooks/03_age_group_comparison.ipynb`.
 
 ## Important Research Notes
 

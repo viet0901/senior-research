@@ -30,6 +30,17 @@ If an interrupted download must be resumed:
 python code/qwi_pipeline.py --resume-run-id RUN_FOLDER_NAME
 ```
 
+For the separate exploratory comparison with ages 35-44, run:
+
+```bash
+python code/qwi_pipeline.py --older-age-audit
+```
+
+This requests 2015 Q1-2025 Q3 for age group `A05` and writes
+`data/interim/qwi/qwi_older_ind3.csv` and its validation JSON. It does not
+replace the main QWI file. If interrupted, combine `--older-age-audit` with
+`--resume-run-id RUN_FOLDER_NAME`.
+
 ## 2. Industry AI exposure
 
 ```bash

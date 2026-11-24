@@ -39,6 +39,9 @@ required by the active preparation program. The local `SOURCES.md` and
 - `interim/qwi/qwi_research_ind3.csv`: Cleaned three-digit QWI research data.
 - `interim/qwi/qwi_research_ind3_validation.json`: QWI settings, raw-run path,
   coverage, and validation results.
+- `interim/qwi/qwi_older_ind3.csv` and its validation JSON: Optional ages
+  35-44 QWI extract for the exploratory age-comparison notebook. Generate
+  these with `python code/qwi_pipeline.py --older-age-audit`.
 - `interim/ai_exposure/industry_ai_exposure_3digit.csv`: Industry AI-exposure
   scores used in the research.
 - `interim/ai_exposure/occupation_coverage.csv`: Occupation matching coverage.

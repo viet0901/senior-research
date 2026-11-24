@@ -132,3 +132,13 @@ def test_latest_common_period_uses_every_state_age_group() -> None:
     )
 
     assert qwi_pipeline._latest_common_period(data) == "2022Q1"
+
+
+def test_older_age_output_name_cannot_escape_interim_folder() -> None:
+    with pytest.raises(ValueError, match="simple file stem"):
+        qwi_pipeline.run_qwi_download(
+            api_key="test-key",
+            states=[],
+            time_spec="2022-Q1",
+            output_stem="../qwi_research_ind3",
+        )

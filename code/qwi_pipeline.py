@@ -459,6 +459,7 @@ def run_qwi_download(
     pause_seconds: float = 0.25,
     show_progress: bool = True,
     resume_run_id: str | None = None,
+    output_stem: str | None = None,
 ) -> tuple[pd.DataFrame, dict[str, Any], list[dict[str, str]]]:
     """Download QWI data, preserve the raw files, and make a working copy.
 
@@ -466,7 +467,9 @@ def run_qwi_download(
     get a unique raw directory; resuming reuses only matching saved responses.
     """
     root = Path(project_root)
-    working_stem = _working_stem(industry_level)
+    if output_stem is not None and not re.fullmatch(r"[a-z][a-z0-9_]*", output_stem):
+        raise ValueError("output_stem must be a simple file stem without a path.")
+    working_stem = output_stem or _working_stem(industry_level)
     if resume_run_id is not None and not re.fullmatch(r"\d{8}T\d{12}Z", resume_run_id):
         raise ValueError("resume_run_id must be an existing QWI timestamp directory name.")
     run_id = resume_run_id or datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S%fZ")
@@ -616,6 +619,7 @@ def run_research_pipeline(
     industry_level: str = "3",
     project_root: str | Path | None = None,
     resume_run_id: str | None = None,
+    older_age_audit: bool = False,
 ) -> tuple[pd.DataFrame, dict[str, Any], list[dict[str, str]]]:
     """Collect the research QWI series (three-digit industries by default)."""
     from dotenv import load_dotenv
@@ -631,13 +635,21 @@ def run_research_pipeline(
     if not api_key or api_key == "replace_with_your_census_api_key":
         raise RuntimeError("Add a valid CENSUS_API_KEY to the project .env file.")
 
-    last_quarter = end_quarter or _expected_latest_quarter()
+    if older_age_audit and industry_level != "3":
+        raise ValueError("The older-age comparison uses three-digit industries.")
+    last_quarter = end_quarter or ("2025-Q3" if older_age_audit else _expected_latest_quarter())
     time_spec = f"from {RESEARCH_START_QUARTER} to {_time_spec(last_quarter)}"
+    age_groups = ("A05",) if older_age_audit else ("A03", "A00")
+    output_stem = "qwi_older_ind3" if older_age_audit else None
 
     print("QWI research pipeline")
     print(f"Period requested: {time_spec}")
     print(f"Geographies: {len(RESEARCH_STATE_FIPS)} states/D.C.")
-    print("Age groups: A03 (ages 22-24) and A00 (all ages)")
+    print(
+        "Age groups: A05 (ages 35-44)"
+        if older_age_audit
+        else "Age groups: A03 (ages 22-24) and A00 (all ages)"
+    )
     print(f"Industry level: {industry_level}")
     print("Excluded:")
     for state, reason in EXCLUDED_STATES.items():
@@ -647,11 +659,12 @@ def run_research_pipeline(
         api_key=api_key,
         states=RESEARCH_STATE_FIPS,
         time_spec=time_spec,
-        age_groups=("A03", "A00"),
+        age_groups=age_groups,
         industry_level=industry_level,
         ownership_code="A05",
         project_root=root,
         resume_run_id=resume_run_id,
+        output_stem=output_stem,
     )
     validation["excluded_states"] = EXCLUDED_STATES
     print(f"\nRaw data: {validation['raw_directory']}")
@@ -670,5 +683,13 @@ def run_research_pipeline(
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--resume-run-id", help="Complete an interrupted raw QWI run.")
+    parser.add_argument(
+        "--older-age-audit",
+        action="store_true",
+        help="Download ages 35-44 to a separate file for the exploratory notebook.",
+    )
     args = parser.parse_args()
-    run_research_pipeline(resume_run_id=args.resume_run_id)
+    run_research_pipeline(
+        resume_run_id=args.resume_run_id,
+        older_age_audit=args.older_age_audit,
+    )
