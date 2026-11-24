@@ -43,9 +43,12 @@ notebook also creates Figures 2-5 and Figures B.1-B.3 listed in
 
 This optional notebook compares the ages 22-24 results with ages 35-44 on
 matching state-industry quarters. It uses the final panel from notebook 01 and
-the separate `data/interim/qwi/qwi_older_ind3.csv` extract. It fits the same
-adjusted Poisson rate and count models for each age, tests the difference
-between their AI-exposure associations, and checks a simple pre-period trend.
+the separate `data/interim/qwi/qwi_older_ind3.csv` extract. It checks source
+validity, sample retention, outcome distributions, and small employment cells
+before fitting the adjusted Poisson rate and count models for each age. It then
+tests the difference between their AI-exposure associations, repeats the rate
+comparison with a minimum 25-worker denominator, and checks a simple pre-period
+trend.
 It does not change the primary panel or the paper's main outcome.
 
 ## Running the Notebooks
