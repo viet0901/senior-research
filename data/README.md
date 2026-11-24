@@ -42,6 +42,9 @@ required by the active preparation program. The local `SOURCES.md` and
 - `interim/ai_exposure/industry_ai_exposure_3digit.csv`: Industry AI-exposure
   scores used in the research.
 - `interim/ai_exposure/occupation_coverage.csv`: Occupation matching coverage.
+- `interim/ai_exposure/sector_coverage_2digit.csv`: ACS person-weighted matching
+  coverage by broad two-digit sector; used to assess which workers are omitted
+  from the three-digit exposure scores.
 - `interim/ai_exposure/ai_exposure_validation.json`: Exposure construction and
   coverage checks.
 

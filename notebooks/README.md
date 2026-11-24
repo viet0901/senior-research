@@ -17,6 +17,10 @@ and saves:
 - `data/processed/final_analysis_panel.csv`
 - `figures/employment_trend_comparison.png`
 
+It also reviews two-digit sector matching coverage, checks whether changing
+seasonal patterns improve a held-out 2019 forecast, and constructs a
+change-based employment forecast for sensitivity analysis.
+
 ### `02_research_analysis.ipynb`
 
 This notebook loads the saved final panel. It contains the descriptive
@@ -25,6 +29,9 @@ without the employment-trend adjustment; quarter-specific models; diagnostics;
 and robustness checks. The rate model uses the hire count with log average
 ages 22-24 employment as an offset, while the count model uses the same outcome
 without the offset.
+
+The robustness section compares the main employment trend with the
+change-based forecast on the observations where both are available.
 
 The full panel has 148,053 observations. Poisson separation removes 245
 observations from 26 groups that report zero hires in every observed quarter,

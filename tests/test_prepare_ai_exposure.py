@@ -128,6 +128,10 @@ def test_build_industry_map_accepts_only_one_valid_three_digit_target(
     result = prepare_ai_exposure.build_industry_map({"111", "112", "441", "445", "451", "551"})
 
     assert result == {"0170": "111", "0270": "112", "0280": "551"}
+    sectors = prepare_ai_exposure.build_industry_map(
+        {"111", "112", "441", "445", "451", "551"}, digits=2
+    )
+    assert sectors == {"0170": "11", "0180": "11", "0270": "11", "0280": "55"}
 
 
 def test_require_files_names_missing_inputs(

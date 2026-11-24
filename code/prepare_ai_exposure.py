@@ -177,14 +177,16 @@ def build_occupation_scores() -> pd.DataFrame:
     return pd.DataFrame(rows)
 
 
-def build_industry_map(qwi_codes: set[str]) -> dict[str, str]:
+def build_industry_map(qwi_codes: set[str], digits: int = 3) -> dict[str, str]:
     """Map a 2017 ACS industry only when all 2022 targets share one prefix.
 
     The Census workbook uses continuation rows and descriptions such as
     ``722 exc. 7224``.  All rows for one ACS code must therefore be considered
     together before deciding whether its 2022 industries have one three-digit
-    QWI target.
+    QWI target. Two-digit links are used only for the coverage audit.
     """
+    if digits not in (2, 3):
+        raise ValueError("Industry mapping supports two or three digits.")
     workbook = openpyxl.load_workbook(INDUSTRY_CROSSWALK, read_only=True, data_only=True)
     sheet = workbook["2007 to 2022 Industry Crosswalk"]
     targets_by_old_code: dict[str, set[str]] = defaultdict(set)
@@ -201,17 +203,20 @@ def build_industry_map(qwi_codes: set[str]) -> dict[str, str]:
             continue
 
         for code in re.findall(r"(?<!\d)\d{2,6}(?!\d)", str(new_codes)):
-            if len(code) >= 3:
-                targets_by_old_code[current_old_code].add(code[:3])
+            if len(code) >= digits:
+                targets_by_old_code[current_old_code].add(code[:digits])
             else:
-                sector_targets = {target for target in qwi_codes if target.startswith(code)}
+                sector_targets = {
+                    target[:digits] for target in qwi_codes if target.startswith(code)
+                }
                 targets_by_old_code[current_old_code].update(sector_targets or {code})
 
+    valid_targets = {code[:digits] for code in qwi_codes}
     mapping: dict[str, str] = {}
     for old_code, targets in targets_by_old_code.items():
         if len(targets) == 1:
             target = next(iter(targets))
-            if target in qwi_codes:
+            if target in valid_targets:
                 mapping[old_code] = target
 
     return mapping
@@ -220,7 +225,8 @@ def build_industry_map(qwi_codes: set[str]) -> dict[str, str]:
 def aggregate_pums(
     occupation_scores: pd.DataFrame,
     industry_map: dict[str, str],
-) -> tuple[pd.DataFrame, pd.DataFrame, dict[str, int]]:
+    sector_map: dict[str, str],
+) -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame, dict[str, int]]:
     """Stream PUMS and retain only small weighted summaries."""
     score_map = occupation_scores.set_index("OCCP")["ai_exposure"].to_dict()
     status_map = occupation_scores.set_index("OCCP")["occupation_match_status"].to_dict()
@@ -233,6 +239,7 @@ def aggregate_pums(
         }
     )
     occupations: dict[str, Counter] = defaultdict(Counter)
+    sectors: dict[str, Counter] = defaultdict(Counter)
 
     with ZipFile(PUMS_FILE) as archive:
         members = sorted(
@@ -260,6 +267,7 @@ def aggregate_pums(
                     indp = workers["INDP"].map(lambda value: normal_code(value, 4))
                     occp = workers["OCCP"].map(lambda value: normal_code(value, 4))
                     target = indp.map(industry_map)
+                    sector = indp.map(sector_map)
                     exposure = occp.map(score_map)
 
                     totals["industry_mapped_weight"] += int(worker_weights[target.notna()].sum())
@@ -268,6 +276,31 @@ def aggregate_pums(
                     )
                     joint = target.notna() & exposure.notna()
                     totals["jointly_matched_weight"] += int(worker_weights[joint].sum())
+                    totals["sector_mapped_weight"] += int(worker_weights[sector.notna()].sum())
+                    totals["sector_joint_weight"] += int(
+                        worker_weights[sector.notna() & exposure.notna()].sum()
+                    )
+
+                    sector_chunk = pd.DataFrame(
+                        {
+                            "sector": sector,
+                            "weight": worker_weights.to_numpy(),
+                            "scored_weight": worker_weights.to_numpy()
+                            * exposure.notna().to_numpy(),
+                            "three_digit_weight": worker_weights.to_numpy()
+                            * target.notna().to_numpy(),
+                            "joint_three_digit_weight": worker_weights.to_numpy()
+                            * joint.to_numpy(),
+                        }
+                    ).dropna(subset=["sector"])
+                    for sector_code, values in sector_chunk.groupby("sector"):
+                        for column in [
+                            "weight",
+                            "scored_weight",
+                            "three_digit_weight",
+                            "joint_three_digit_weight",
+                        ]:
+                            sectors[str(sector_code)][column] += int(values[column].sum())
 
                     industry_chunk = pd.DataFrame(
                         {
@@ -326,7 +359,24 @@ def aggregate_pums(
             }
         )
 
-    return pd.DataFrame(industry_rows), pd.DataFrame(occupation_rows), dict(totals)
+    sector_rows = [
+        {
+            "sector": sector,
+            "eligible_person_weight": counts["weight"],
+            "scored_person_weight": counts["scored_weight"],
+            "three_digit_mapped_weight": counts["three_digit_weight"],
+            "joint_three_digit_weight": counts["joint_three_digit_weight"],
+            "occupation_score_share": counts["scored_weight"] / counts["weight"],
+            "joint_three_digit_share": counts["joint_three_digit_weight"] / counts["weight"],
+        }
+        for sector, counts in sorted(sectors.items())
+    ]
+    return (
+        pd.DataFrame(industry_rows),
+        pd.DataFrame(occupation_rows),
+        pd.DataFrame(sector_rows),
+        dict(totals),
+    )
 
 
 def run() -> dict[str, object]:
@@ -344,7 +394,10 @@ def run() -> dict[str, object]:
     qwi_codes, qwi_names = read_qwi_industries()
     occupation_scores = build_occupation_scores()
     industry_map = build_industry_map(qwi_codes)
-    exposure, occupation_coverage, totals = aggregate_pums(occupation_scores, industry_map)
+    sector_map = build_industry_map(qwi_codes, digits=2)
+    exposure, occupation_coverage, sector_coverage, totals = aggregate_pums(
+        occupation_scores, industry_map, sector_map
+    )
 
     exposure = pd.DataFrame({"industry": sorted(qwi_codes)}).merge(
         exposure, on="industry", how="left", validate="one_to_one"
@@ -366,6 +419,7 @@ def run() -> dict[str, object]:
     occupation_coverage.sort_values("person_weight", ascending=False).to_csv(
         OUTPUT / "occupation_coverage.csv", index=False
     )
+    sector_coverage.to_csv(OUTPUT / "sector_coverage_2digit.csv", index=False)
 
     eligible_weight = totals["eligible_worker_weight"]
     report: dict[str, object] = {
@@ -381,12 +435,15 @@ def run() -> dict[str, object]:
             "unique_industry_share": totals["industry_mapped_weight"] / eligible_weight,
             "scored_occupation_share": totals["occupation_scored_weight"] / eligible_weight,
             "joint_match_share": totals["jointly_matched_weight"] / eligible_weight,
+            "unique_two_digit_industry_share": totals["sector_mapped_weight"] / eligible_weight,
+            "two_digit_joint_match_share": totals["sector_joint_weight"] / eligible_weight,
             "qwi_industries": len(qwi_codes),
             "industries_with_exposure": int(exposure["ai_exposure"].notna().sum()),
         },
         "outputs": [
             "data/interim/ai_exposure/industry_ai_exposure_3digit.csv",
             "data/interim/ai_exposure/occupation_coverage.csv",
+            "data/interim/ai_exposure/sector_coverage_2digit.csv",
         ],
     }
     (OUTPUT / "ai_exposure_validation.json").write_text(

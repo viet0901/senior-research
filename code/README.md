@@ -53,6 +53,7 @@ crosswalks. It keeps employed private wage-and-salary workers (`ESR` 1/2 and
 ```text
 data/interim/ai_exposure/industry_ai_exposure_3digit.csv
 data/interim/ai_exposure/occupation_coverage.csv
+data/interim/ai_exposure/sector_coverage_2digit.csv
 data/interim/ai_exposure/ai_exposure_validation.json
 ```
 
@@ -72,3 +73,8 @@ is linked to QWI only when all of its official targets reduce to one
 three-digit industry. The resulting exposure file covers 81 QWI industries;
 50.8% of eligible ACS worker weight has both a defensible industry link and a
 usable occupation exposure score.
+
+The two-digit sector file is a coverage diagnostic. It reports eligible worker
+weight, occupation-score coverage, and the fraction also linked at three
+digits within each broad sector. It does not replace the three-digit exposure
+measure used in the analysis.
