@@ -19,7 +19,10 @@ standalone caption below each figure.
 - `employment_trend_hiring_change.png` (Figure 4): Shows employment above its
   predicted trend against the pre-to-post hiring-rate change across
   state-industry groups.
-- `ai_exposure_event_study.png` (Figure 5): Displays quarter-specific
+- `ai_exposure_employment_above_trend.png` (Figure 5): Shows industry AI
+  exposure against the mean 2022 employment-above-trend deviation across the
+  included state-industry groups for each of 81 industries.
+- `ai_exposure_event_study.png` (Figure 6): Displays quarter-specific
   AI-exposure associations for the hiring-rate and hire-count Poisson models,
   relative to 2022 Q3.
 

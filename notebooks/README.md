@@ -36,7 +36,7 @@ change-based forecast on the observations where both are available.
 The full panel has 148,053 observations. Poisson separation removes 245
 observations from 26 groups that report zero hires in every observed quarter,
 leaving 147,808 observations for the four primary same-sample models. This
-notebook also creates Figures 2-5 and Figures B.1-B.3 listed in
+notebook also creates Figures 2-6 and Figures B.1-B.3 listed in
 `figures/README.md`.
 
 ### `03_age_group_comparison.ipynb` (exploratory)
