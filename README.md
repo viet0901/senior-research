@@ -55,6 +55,7 @@ Which methods or models will you use?
 - Small-cell, employment-trend-validation, exposure-coverage, clustering, and industry-influence checks are complete
 - The same-quarter timing comparison and rate-count-employment decomposition are complete
 - The 35-page research paper, including technical appendices, is complete and maintained outside the repository
+- The [DA 401 research poster](writing/research_poster.pdf) summarizes the main findings
 - The repository workflow, executed notebook results, figures, and documented findings align with the final paper
 
 ## Expected Timeline
@@ -72,7 +73,7 @@ What do you expect to produce every week?
 
 - `code/`: Data collection and preparation programs
 - `notebooks/`: Final data preparation, analysis, and an optional age comparison
-- `writing/`: Proposal, literature review, and research-design materials
+- `writing/`: Proposal, literature review, research design, and research poster
 - `figures/`: Research plots and visualizations
 - `data/raw/`: Unchanged source data
 - `data/interim/`: Prepared inputs for the notebook
